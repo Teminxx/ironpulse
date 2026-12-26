@@ -2,6 +2,7 @@
 // muscular y evolución del peso corporal. Todo se calcula desde los datos guardados.
 import { cargarDatos } from "./almacen.js";
 import { GRUPOS, obtenerTodosLosEjercicios } from "./ejercicios.js";
+import { esSerieEfectiva } from "./estadisticas.js";
 import { formatearFecha } from "./fechas.js";
 import { crearGraficoBarras, crearGraficoLinea, crearTablaDatos } from "./graficas.js";
 import { calcularMapaRecords, obtenerMejorSerie } from "./rangos.js";
@@ -39,13 +40,12 @@ export function calcularDatosProgreso(datos) {
 
             if (Array.isArray(ejercicioEntreno?.series)) {
                 ejercicioEntreno.series.forEach((serie) => {
-                    const peso = Number(serie?.peso);
-                    const reps = Number(serie?.reps);
-
-                    if (!Number.isFinite(peso) || !Number.isFinite(reps) || peso <= 0 || reps <= 0) {
+                    if (!esSerieEfectiva(serie)) {
                         return;
                     }
 
+                    const peso = Number(serie.peso);
+                    const reps = Number(serie.reps);
                     totalSeries += 1;
                     const volumen = peso * reps;
                     volumenTotal += volumen;

@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0b0b0b">
+    <meta name="theme-color" content="#09090f">
     <meta name="color-scheme" content="dark">
-    <meta name="description" content="IronPulse: registra tus entrenamientos y sigue tu progreso de fuerza.">
+    <meta name="description" content="IronPulse: entrena con rutinas, progresión de cargas, estadísticas y rangos de fuerza.">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -65,12 +65,69 @@
         </header>
 
         <main class="contenido">
-            <section id="panel-entrenar" class="panel" role="tabpanel" aria-labelledby="tab-entrenar" tabindex="0">
-                <div class="cabecera-pantalla">
-                    <p class="etiqueta-superior">Registro diario</p>
-                    <h1>Entrenar</h1>
-                    <p>Apunta cada serie para que la app pueda calcular tu fuerza real.</p>
+            <!-- ============================= INICIO ============================= -->
+            <section id="panel-inicio" class="panel" role="tabpanel" aria-labelledby="tab-inicio" tabindex="0">
+                <div class="cabecera-pantalla inicio-cabecera">
+                    <div class="inicio-identidad">
+                        <div id="inicio-avatar" class="inicio-avatar" aria-hidden="true"></div>
+                        <div>
+                            <p class="etiqueta-superior">Tu panel</p>
+                            <h1 id="inicio-saludo">Hola</h1>
+                            <p id="inicio-subtitulo">Resumen de tu entrenamiento.</p>
+                        </div>
+                    </div>
                 </div>
+
+                <div id="inicio-sesion"></div>
+                <div id="contenido-inicio" class="contenido-inicio"></div>
+
+                <section class="tarjeta tarjeta-asistente" aria-labelledby="titulo-asistente">
+                    <div class="cabecera-tarjeta">
+                        <div>
+                            <h2 id="titulo-asistente">Asistente de entrenamiento</h2>
+                            <p class="texto-secundario">Pregunta sobre tus datos reales guardados en este dispositivo.</p>
+                        </div>
+                        <span id="asistente-modo" class="etiqueta-ia">Local</span>
+                    </div>
+                    <div id="asistente-mensajes" class="asistente-mensajes" role="log" aria-live="polite" aria-label="Conversación con el asistente"></div>
+                    <div id="asistente-sugerencias" class="asistente-sugerencias" aria-label="Preguntas sugeridas"></div>
+                    <form id="form-asistente-chat" class="asistente-form" novalidate>
+                        <label class="sr-only" for="asistente-entrada">Escribe tu pregunta</label>
+                        <input id="asistente-entrada" type="text" autocomplete="off" maxlength="300" placeholder="Pregunta sobre tus entrenos...">
+                        <button id="btn-enviar-asistente" class="boton boton-primario" type="submit">Enviar</button>
+                    </form>
+                    <p class="nota-asistente">Respuestas orientativas calculadas con tus datos. No sustituye a un profesional sanitario y no diagnostica lesiones ni valora fotos o genética.</p>
+                </section>
+            </section>
+
+            <!-- ============================= RANGOS ============================= -->
+            <section id="panel-rangos" class="panel" role="tabpanel" aria-labelledby="tab-rangos" tabindex="0" hidden>
+                <div class="cabecera-pantalla">
+                    <p class="etiqueta-superior">Nivel de fuerza</p>
+                    <h1>Rangos</h1>
+                    <p>De Hierro a Simétrico: 25 niveles calculados con tu 1RM estimado y tu peso corporal. Son umbrales internos de la app, no percentiles reales.</p>
+                </div>
+                <div id="contenido-rangos" class="contenido-rangos"></div>
+            </section>
+
+            <!-- ============================= ENTRENAR ============================= -->
+            <section id="panel-entrenar" class="panel" role="tabpanel" aria-labelledby="tab-entrenar" tabindex="0" hidden>
+                <div class="cabecera-pantalla">
+                    <p class="etiqueta-superior">Sesión guiada</p>
+                    <h1>Entrenar</h1>
+                    <p>Elige una rutina o registra tus ejercicios con cargas recomendadas, series y descansos.</p>
+                </div>
+
+                <section class="tarjeta tarjeta-rutinas" aria-labelledby="titulo-rutinas">
+                    <div class="cabecera-tarjeta">
+                        <h2 id="titulo-rutinas">Mis rutinas</h2>
+                        <div class="acciones-rutinas-cabecera">
+                            <button id="btn-abrir-plantillas" class="boton boton-secundario boton-pequeno" type="button">Plantillas</button>
+                            <button id="btn-nueva-rutina" class="boton boton-secundario boton-pequeno" type="button">Nueva</button>
+                        </div>
+                    </div>
+                    <div id="lista-rutinas" class="lista-rutinas"></div>
+                </section>
 
                 <div id="aviso-edicion" class="aviso-edicion" hidden>
                     <div>
@@ -79,6 +136,8 @@
                     </div>
                     <button id="btn-cancelar-edicion" class="boton boton-texto" type="button">Cancelar</button>
                 </div>
+
+                <div id="info-sesion" class="info-sesion" hidden></div>
 
                 <section class="tarjeta tarjeta-fecha" aria-labelledby="titulo-fecha-entreno">
                     <div class="campo">
@@ -92,7 +151,7 @@
                 <div id="estado-vacio-entreno" class="estado-vacio">
                     <span class="estado-vacio-icono" aria-hidden="true">+</span>
                     <h2>Tu sesión empieza aquí</h2>
-                    <p>Añade un ejercicio y registra la primera serie.</p>
+                    <p>Elige un día de tu rutina o añade un ejercicio y registra la primera serie.</p>
                 </div>
 
                 <div class="acciones-entrenamiento">
@@ -101,47 +160,105 @@
                     <button id="btn-descartar-borrador" class="boton boton-texto boton-ancho" type="button" hidden>Descartar borrador</button>
                 </div>
 
-                <p class="nota-pie">El borrador se guarda automáticamente en este dispositivo.</p>
+                <p class="nota-pie">El borrador y el temporizador de descanso se guardan en este dispositivo.</p>
             </section>
 
-            <section id="panel-historial" class="panel" role="tabpanel" aria-labelledby="tab-historial" tabindex="0" hidden>
+            <!-- ============================= BIBLIOTECA ============================= -->
+            <section id="panel-biblioteca" class="panel" role="tabpanel" aria-labelledby="tab-biblioteca" tabindex="0" hidden>
                 <div class="cabecera-pantalla">
-                    <p class="etiqueta-superior">Tus sesiones</p>
-                    <h1>Historial</h1>
-                    <p id="resumen-historial">Todavía no hay entrenamientos.</p>
+                    <p class="etiqueta-superior">Ejercicios</p>
+                    <h1>Biblioteca</h1>
+                    <p>Consulta técnica, consejos, errores frecuentes y alternativas de cada ejercicio.</p>
                 </div>
-                <div id="lista-historial" class="lista-historial"></div>
+
+                <section class="tarjeta tarjeta-filtros-biblioteca" aria-labelledby="titulo-filtros-biblioteca">
+                    <h2 id="titulo-filtros-biblioteca" class="sr-only">Filtros de biblioteca</h2>
+                    <div class="campo">
+                        <label for="biblioteca-busqueda">Buscar</label>
+                        <input id="biblioteca-busqueda" type="search" autocomplete="off" placeholder="Nombre del ejercicio">
+                    </div>
+                    <div class="grupo-filtros">
+                        <p class="etiqueta-filtro" id="etiqueta-filtro-grupo">Grupo muscular</p>
+                        <div id="biblioteca-filtros-grupo" class="filtros-grupo" role="group" aria-labelledby="etiqueta-filtro-grupo"></div>
+                    </div>
+                    <div class="grupo-filtros">
+                        <p class="etiqueta-filtro" id="etiqueta-filtro-equipamiento">Equipamiento</p>
+                        <div id="biblioteca-filtros-equipamiento" class="filtros-grupo" role="group" aria-labelledby="etiqueta-filtro-equipamiento"></div>
+                    </div>
+                    <div class="grupo-filtros">
+                        <p class="etiqueta-filtro" id="etiqueta-filtro-categoria">Categoría</p>
+                        <div id="biblioteca-filtros-categoria" class="filtros-grupo" role="group" aria-labelledby="etiqueta-filtro-categoria"></div>
+                    </div>
+                    <div class="grupo-filtros">
+                        <p class="etiqueta-filtro" id="etiqueta-filtro-dificultad">Dificultad</p>
+                        <div id="biblioteca-filtros-dificultad" class="filtros-grupo" role="group" aria-labelledby="etiqueta-filtro-dificultad"></div>
+                    </div>
+                    <div class="selector-cabecera-lista">
+                        <span id="biblioteca-contador">0 ejercicios</span>
+                        <button id="btn-limpiar-filtros-biblioteca" class="boton boton-texto" type="button">Limpiar filtros</button>
+                    </div>
+                </section>
+
+                <div id="biblioteca-lista" class="biblioteca-lista"></div>
+
+                <section class="tarjeta" aria-labelledby="titulo-ejercicios-propios">
+                    <div class="cabecera-tarjeta">
+                        <h2 id="titulo-ejercicios-propios">Ejercicios propios</h2>
+                    </div>
+                    <p class="texto-secundario">Puedes registrarlos y usarlos en rutinas, pero no puntúan en los rangos.</p>
+
+                    <form id="form-ejercicio-propio" class="formulario-ejercicio-propio" novalidate>
+                        <div class="campo">
+                            <label for="nombre-ejercicio-propio">Nombre</label>
+                            <input id="nombre-ejercicio-propio" type="text" maxlength="50" autocomplete="off" placeholder="Ejemplo: Remo en máquina">
+                        </div>
+                        <div class="campo">
+                            <label for="grupo-ejercicio-propio">Grupo muscular</label>
+                            <select id="grupo-ejercicio-propio">
+                                <option value="Pecho">Pecho</option>
+                                <option value="Espalda">Espalda</option>
+                                <option value="Piernas">Piernas</option>
+                                <option value="Hombros">Hombros</option>
+                                <option value="Bíceps">Bíceps</option>
+                                <option value="Tríceps">Tríceps</option>
+                                <option value="Core">Core</option>
+                            </select>
+                        </div>
+                        <div class="acciones-formulario">
+                            <button id="btn-guardar-ejercicio-propio" class="boton boton-secundario" type="submit">Crear ejercicio</button>
+                            <button id="btn-cancelar-ejercicio-propio" class="boton boton-texto" type="button" hidden>Cancelar edición</button>
+                        </div>
+                    </form>
+
+                    <div id="lista-ejercicios-propios" class="lista-ejercicios-propios"></div>
+                </section>
             </section>
 
-            <section id="panel-rangos" class="panel" role="tabpanel" aria-labelledby="tab-rangos" tabindex="0" hidden>
+            <!-- ============================= PERFIL ============================= -->
+            <section id="panel-perfil" class="panel" role="tabpanel" aria-labelledby="tab-perfil" tabindex="0" hidden>
                 <div class="cabecera-pantalla">
-                    <p class="etiqueta-superior">Nivel de fuerza</p>
-                    <h1>Rangos</h1>
-                    <p>Compara tu fuerza estimada con tu peso corporal. La escala va de Hierro a Radiante.</p>
-                </div>
-                <div id="contenido-rangos" class="contenido-rangos"></div>
-            </section>
-
-            <section id="panel-progreso" class="panel" role="tabpanel" aria-labelledby="tab-progreso" tabindex="0" hidden>
-                <div class="cabecera-pantalla">
-                    <p class="etiqueta-superior">Evolución</p>
-                    <h1>Progreso</h1>
-                    <p>Consulta cómo cambian tu fuerza y tu peso corporal.</p>
-                </div>
-                <div id="contenido-progreso" class="contenido-progreso"></div>
-            </section>
-
-            <section id="panel-ajustes" class="panel" role="tabpanel" aria-labelledby="tab-ajustes" tabindex="0" hidden>
-                <div class="cabecera-pantalla">
-                    <p class="etiqueta-superior">Configuración</p>
-                    <h1>Ajustes</h1>
-                    <p>Completa tu perfil para calcular tus rangos de fuerza.</p>
+                    <p class="etiqueta-superior">Cuenta y configuración</p>
+                    <h1>Perfil</h1>
+                    <p>Completa tu perfil, ajusta la progresión, registra tu evolución corporal y configura el asistente.</p>
                 </div>
 
-                <section class="tarjeta" aria-labelledby="titulo-perfil">
+                <nav class="perfil-indice" aria-label="Secciones del perfil">
+                    <a class="perfil-indice-enlace" href="#seccion-perfil-datos">Perfil</a>
+                    <a class="perfil-indice-enlace" href="#seccion-perfil-progresion">Progresión</a>
+                    <a class="perfil-indice-enlace" href="#seccion-perfil-corporal">Corporal</a>
+                    <a class="perfil-indice-enlace" href="#seccion-perfil-fotos">Fotos</a>
+                    <a class="perfil-indice-enlace" href="#seccion-perfil-asistente">Asistente</a>
+                    <a class="perfil-indice-enlace" href="#seccion-perfil-privacidad">Privacidad</a>
+                    <a class="perfil-indice-enlace" href="#seccion-perfil-copia">Copia</a>
+                </nav>
+
+                <section class="tarjeta" id="seccion-perfil-datos" aria-labelledby="titulo-perfil">
                     <div class="cabecera-tarjeta">
                         <h2 id="titulo-perfil">Perfil</h2>
                     </div>
+
+                    <h3 class="subtitulo-bloque">Datos básicos</h3>
+                    <p class="texto-secundario subtitulo-bloque-texto">Se usan para calcular tus rangos de fuerza y tu racha semanal.</p>
                     <form id="form-ajustes" novalidate>
                         <fieldset class="grupo-opciones">
                             <legend>Sexo</legend>
@@ -179,49 +296,296 @@
                             <p class="ayuda-campo">Objetivo semanal para calcular la racha.</p>
                         </div>
 
-                        <button class="boton boton-primario boton-ancho" type="submit">Guardar ajustes</button>
+                        <button class="boton boton-primario boton-ancho" type="submit">Guardar datos básicos</button>
+                    </form>
+
+                    <hr class="separador-perfil">
+
+                    <h3 class="subtitulo-bloque">Preferencias de entrenamiento</h3>
+                    <form id="form-perfil" novalidate>
+                        <div class="perfil-foto-bloque">
+                            <div id="perfil-foto-previsualizacion" class="perfil-foto" aria-hidden="true"></div>
+                            <div class="perfil-foto-acciones">
+                                <label class="boton boton-secundario boton-pequeno" for="perfil-foto-input">Elegir foto</label>
+                                <input id="perfil-foto-input" type="file" accept="image/*" hidden>
+                                <button id="btn-quitar-foto" class="boton boton-texto" type="button" hidden>Quitar foto</button>
+                                <p class="ayuda-campo">Se guarda comprimida en este dispositivo.</p>
+                            </div>
+                        </div>
+
+                        <div class="cuadricula-campos">
+                            <div class="campo">
+                                <label for="perfil-nombre">Nombre</label>
+                                <input id="perfil-nombre" type="text" maxlength="40" autocomplete="off" placeholder="Cómo quieres que te llame">
+                            </div>
+                            <div class="campo">
+                                <label for="perfil-altura">Altura (cm)</label>
+                                <input id="perfil-altura" type="text" inputmode="numeric" autocomplete="off" placeholder="Ejemplo: 178">
+                            </div>
+                        </div>
+
+                        <div class="cuadricula-campos">
+                            <div class="campo">
+                                <label for="perfil-objetivo">Objetivo principal</label>
+                                <select id="perfil-objetivo">
+                                    <option value="">Sin definir</option>
+                                    <option value="fuerza">Ganar fuerza</option>
+                                    <option value="hipertrofia">Ganar masa muscular</option>
+                                    <option value="perdida-grasa">Perder grasa</option>
+                                    <option value="resistencia">Mejorar resistencia</option>
+                                    <option value="salud">Salud general</option>
+                                </select>
+                            </div>
+                            <div class="campo">
+                                <label for="perfil-experiencia">Experiencia</label>
+                                <select id="perfil-experiencia">
+                                    <option value="">Sin definir</option>
+                                    <option value="principiante">Principiante</option>
+                                    <option value="intermedio">Intermedio</option>
+                                    <option value="avanzado">Avanzado</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <fieldset class="grupo-opciones grupo-chips">
+                            <legend>Días disponibles</legend>
+                            <label class="chip-opcion"><input type="checkbox" name="dias-disponibles" value="1"><span>L</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="dias-disponibles" value="2"><span>M</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="dias-disponibles" value="3"><span>X</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="dias-disponibles" value="4"><span>J</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="dias-disponibles" value="5"><span>V</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="dias-disponibles" value="6"><span>S</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="dias-disponibles" value="7"><span>D</span></label>
+                        </fieldset>
+
+                        <div class="cuadricula-campos">
+                            <div class="campo">
+                                <label for="perfil-duracion">Duración habitual (min)</label>
+                                <input id="perfil-duracion" type="text" inputmode="numeric" autocomplete="off" placeholder="60">
+                            </div>
+                            <div class="campo">
+                                <label for="perfil-lugar">Lugar habitual</label>
+                                <input id="perfil-lugar" type="text" maxlength="30" autocomplete="off" placeholder="Gimnasio, casa...">
+                            </div>
+                        </div>
+
+                        <fieldset class="grupo-opciones grupo-chips">
+                            <legend>Equipamiento disponible</legend>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-equipamiento" value="Barra"><span>Barra</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-equipamiento" value="Mancuernas"><span>Mancuernas</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-equipamiento" value="Máquina"><span>Máquina</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-equipamiento" value="Polea"><span>Polea</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-equipamiento" value="Peso corporal"><span>Peso corporal</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-equipamiento" value="Smith"><span>Smith</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-equipamiento" value="Rueda abdominal"><span>Rueda abdominal</span></label>
+                        </fieldset>
+
+                        <fieldset class="grupo-opciones grupo-chips">
+                            <legend>Grupos musculares prioritarios</legend>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-grupos" value="Brazos"><span>Brazos</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-grupos" value="Pecho"><span>Pecho</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-grupos" value="Espalda"><span>Espalda</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-grupos" value="Hombros"><span>Hombros</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-grupos" value="Piernas"><span>Piernas</span></label>
+                            <label class="chip-opcion"><input type="checkbox" name="perfil-grupos" value="Core"><span>Core</span></label>
+                        </fieldset>
+
+                        <div class="campo">
+                            <label for="perfil-evitar">Ejercicios a evitar</label>
+                            <input id="perfil-evitar" type="text" maxlength="300" autocomplete="off" placeholder="Ejemplo: press tras nuca, peso muerto">
+                            <p class="ayuda-campo">Sepáralos con comas. Se muestran como aviso en la biblioteca.</p>
+                        </div>
+
+                        <div class="campo">
+                            <label for="perfil-preferencias">Preferencias y notas</label>
+                            <textarea id="perfil-preferencias" rows="3" maxlength="500" placeholder="Máquinas que te gustan, horarios, molestias a tener en cuenta..."></textarea>
+                        </div>
+
+                        <button class="boton boton-primario boton-ancho" type="submit">Guardar perfil</button>
                     </form>
                 </section>
 
-                <section class="tarjeta" aria-labelledby="titulo-historial-peso">
+                <section class="tarjeta" id="seccion-perfil-progresion" aria-labelledby="titulo-progresion">
                     <div class="cabecera-tarjeta">
-                        <h2 id="titulo-historial-peso">Historial de peso</h2>
+                        <h2 id="titulo-progresion">Progresión de cargas</h2>
                     </div>
-                    <div id="lista-historial-peso" class="lista-compacta"></div>
+                    <p class="texto-secundario">Reglas del motor de sobrecarga progresiva. Se aplican a las recomendaciones de la sesión guiada y del asistente.</p>
+                    <form id="form-progresion" novalidate>
+                        <div class="cuadricula-campos">
+                            <div class="campo">
+                                <label for="progresion-incremento-defecto">Incremento por defecto (kg)</label>
+                                <input id="progresion-incremento-defecto" type="text" inputmode="decimal" autocomplete="off" placeholder="2,5">
+                            </div>
+                            <div class="campo">
+                                <label for="progresion-variacion">Variación estable (kg)</label>
+                                <input id="progresion-variacion" type="text" inputmode="decimal" autocomplete="off" placeholder="5">
+                            </div>
+                        </div>
+                        <p class="ayuda-campo ayuda-bloque">Si la diferencia de 1RM estimado entre las dos últimas sesiones es menor que la variación estable, se considera rendimiento estable y se propone subir el incremento.</p>
+
+                        <div class="campo campo-check">
+                            <label class="checklinea">
+                                <input id="progresion-deload-activa" type="checkbox">
+                                <span>Semana de descarga activa</span>
+                            </label>
+                        </div>
+                        <div class="cuadricula-campos">
+                            <div class="campo">
+                                <label for="progresion-deload-semanas">Descarga automática cada (semanas)</label>
+                                <input id="progresion-deload-semanas" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+                                <p class="ayuda-campo">0 desactiva la descarga automática.</p>
+                            </div>
+                            <div class="campo">
+                                <label for="progresion-deload-reduccion">Reducción de carga (%)</label>
+                                <input id="progresion-deload-reduccion" type="text" inputmode="numeric" autocomplete="off" placeholder="10">
+                            </div>
+                        </div>
+                        <button class="boton boton-primario boton-ancho" type="submit">Guardar configuración</button>
+                    </form>
+
+                    <hr class="separador-perfil">
+                    <h3 class="subtitulo-bloque">Incremento manual por ejercicio</h3>
+                    <div class="fila-incremento">
+                        <div class="campo">
+                            <label for="progresion-ejercicio">Ejercicio</label>
+                            <select id="progresion-ejercicio"></select>
+                        </div>
+                        <div class="campo campo-estrecho">
+                            <label for="progresion-incremento-ejercicio">Incremento (kg)</label>
+                            <input id="progresion-incremento-ejercicio" type="text" inputmode="decimal" autocomplete="off" placeholder="2,5">
+                        </div>
+                    </div>
+                    <button id="btn-guardar-incremento" class="boton boton-secundario boton-ancho" type="button">Guardar incremento del ejercicio</button>
+                    <div id="lista-incrementos" class="lista-compacta lista-incrementos"></div>
                 </section>
 
-                <section class="tarjeta" aria-labelledby="titulo-ejercicios-propios">
+                <section class="tarjeta" id="seccion-perfil-corporal" aria-labelledby="titulo-historial-peso">
                     <div class="cabecera-tarjeta">
-                        <h2 id="titulo-ejercicios-propios">Ejercicios propios</h2>
+                        <h2 id="titulo-historial-peso">Peso y medidas corporales</h2>
                     </div>
-                    <p class="texto-secundario">Puedes registrarlos, pero no puntúan en los rangos.</p>
+                    <h3 class="subtitulo-bloque">Historial de peso</h3>
+                    <div id="lista-historial-peso" class="lista-compacta"></div>
 
-                    <form id="form-ejercicio-propio" class="formulario-ejercicio-propio" novalidate>
+                    <hr class="separador-perfil">
+                    <h3 class="subtitulo-bloque">Medidas corporales (cm)</h3>
+                    <form id="form-medidas" novalidate>
                         <div class="campo">
-                            <label for="nombre-ejercicio-propio">Nombre</label>
-                            <input id="nombre-ejercicio-propio" type="text" maxlength="50" autocomplete="off" placeholder="Ejemplo: Remo en máquina">
+                            <label for="medidas-fecha">Fecha</label>
+                            <input id="medidas-fecha" type="date" autocomplete="off">
+                        </div>
+                        <div class="cuadricula-campos cuadricula-campos-3">
+                            <div class="campo"><label for="medida-cuello">Cuello</label><input id="medida-cuello" data-campo-medida="cuello" type="text" inputmode="decimal" autocomplete="off"></div>
+                            <div class="campo"><label for="medida-pecho">Pecho</label><input id="medida-pecho" data-campo-medida="pecho" type="text" inputmode="decimal" autocomplete="off"></div>
+                            <div class="campo"><label for="medida-cintura">Cintura</label><input id="medida-cintura" data-campo-medida="cintura" type="text" inputmode="decimal" autocomplete="off"></div>
+                            <div class="campo"><label for="medida-cadera">Cadera</label><input id="medida-cadera" data-campo-medida="cadera" type="text" inputmode="decimal" autocomplete="off"></div>
+                            <div class="campo"><label for="medida-brazo">Brazo</label><input id="medida-brazo" data-campo-medida="brazo" type="text" inputmode="decimal" autocomplete="off"></div>
+                            <div class="campo"><label for="medida-muslo">Muslo</label><input id="medida-muslo" data-campo-medida="muslo" type="text" inputmode="decimal" autocomplete="off"></div>
+                            <div class="campo"><label for="medida-pantorrilla">Pantorrilla</label><input id="medida-pantorrilla" data-campo-medida="pantorrilla" type="text" inputmode="decimal" autocomplete="off"></div>
+                        </div>
+                        <button class="boton boton-secundario boton-ancho" type="submit">Guardar medidas</button>
+                    </form>
+                    <div id="lista-medidas" class="lista-medidas"></div>
+                </section>
+
+                <section class="tarjeta" id="seccion-perfil-fotos" aria-labelledby="titulo-fotos">
+                    <div class="cabecera-tarjeta">
+                        <h2 id="titulo-fotos">Fotos de progreso</h2>
+                    </div>
+                    <p class="texto-secundario">Se guardan comprimidas en este dispositivo (máx. 80 fotos). Nunca se incluyen en la capa social.</p>
+                    <form id="form-fotos" novalidate>
+                        <div class="cuadricula-campos">
+                            <div class="campo">
+                                <label for="fotos-fecha">Fecha</label>
+                                <input id="fotos-fecha" type="date" autocomplete="off">
+                            </div>
+                            <div class="campo">
+                                <label for="fotos-archivo">Imagen</label>
+                                <input id="fotos-archivo" type="file" accept="image/*">
+                            </div>
                         </div>
                         <div class="campo">
-                            <label for="grupo-ejercicio-propio">Grupo muscular</label>
-                            <select id="grupo-ejercicio-propio">
-                                <option value="Pecho">Pecho</option>
-                                <option value="Espalda">Espalda</option>
-                                <option value="Piernas">Piernas</option>
-                                <option value="Hombros">Hombros</option>
-                                <option value="Bíceps">Bíceps</option>
-                                <option value="Tríceps">Tríceps</option>
+                            <label for="fotos-nota">Nota (opcional)</label>
+                            <input id="fotos-nota" type="text" maxlength="160" autocomplete="off" placeholder="Ejemplo: inicio de definición">
+                        </div>
+                        <button id="btn-guardar-foto" class="boton boton-secundario boton-ancho" type="submit">Añadir foto</button>
+                    </form>
+                    <div class="comparador-fotos" id="comparador-fotos" hidden>
+                        <h3 class="subtitulo-bloque">Comparar</h3>
+                        <div class="cuadricula-campos">
+                            <div class="campo">
+                                <label for="foto-izquierda">Foto izquierda</label>
+                                <select id="foto-izquierda"></select>
+                            </div>
+                            <div class="campo">
+                                <label for="foto-derecha">Foto derecha</label>
+                                <select id="foto-derecha"></select>
+                            </div>
+                        </div>
+                        <div id="comparador-fotos-vista" class="comparador-fotos-vista"></div>
+                    </div>
+                    <div id="galeria-fotos" class="galeria-fotos"></div>
+                </section>
+
+                <section class="tarjeta" id="seccion-perfil-asistente" aria-labelledby="titulo-config-asistente">
+                    <div class="cabecera-tarjeta">
+                        <h2 id="titulo-config-asistente">Asistente</h2>
+                    </div>
+                    <p class="texto-secundario">El asistente funciona sin conexión con el motor local. Si lo deseas, puedes conectar un proveedor externo compatible con la API de chat completions.</p>
+                    <form id="form-asistente-config" novalidate>
+                        <div class="campo">
+                            <label for="asistente-proveedor">Proveedor</label>
+                            <select id="asistente-proveedor">
+                                <option value="local">Local (sin conexión, recomendado)</option>
+                                <option value="compatible">API externa compatible</option>
                             </select>
                         </div>
-                        <div class="acciones-formulario">
-                            <button id="btn-guardar-ejercicio-propio" class="boton boton-secundario" type="submit">Crear ejercicio</button>
-                            <button id="btn-cancelar-ejercicio-propio" class="boton boton-texto" type="button" hidden>Cancelar edición</button>
+                        <div id="asistente-campos-compatible" hidden>
+                            <div class="campo">
+                                <label for="asistente-endpoint">Endpoint</label>
+                                <input id="asistente-endpoint" type="url" autocomplete="off" placeholder="https://.../v1/chat/completions">
+                            </div>
+                            <div class="cuadricula-campos">
+                                <div class="campo">
+                                    <label for="asistente-modelo">Modelo</label>
+                                    <input id="asistente-modelo" type="text" autocomplete="off" placeholder="Nombre del modelo">
+                                </div>
+                                <div class="campo">
+                                    <label for="asistente-clave">Clave API</label>
+                                    <input id="asistente-clave" type="password" autocomplete="off" placeholder="Se guarda solo en este dispositivo">
+                                </div>
+                            </div>
+                            <p class="ayuda-campo ayuda-bloque">Si la API falla o no responde, el asistente usará el motor local. Solo se envían totales agregados, nunca fotos, medidas ni claves de otros servicios.</p>
                         </div>
+                        <button class="boton boton-primario boton-ancho" type="submit">Guardar asistente</button>
                     </form>
-
-                    <div id="lista-ejercicios-propios" class="lista-ejercicios-propios"></div>
                 </section>
 
-                <section class="tarjeta" aria-labelledby="titulo-copia-seguridad">
+                <section class="tarjeta" id="seccion-perfil-privacidad" aria-labelledby="titulo-privacidad">
+                    <div class="cabecera-tarjeta">
+                        <h2 id="titulo-privacidad">Social y privacidad</h2>
+                    </div>
+                    <p class="texto-secundario">La capa social está preparada pero todavía no hay servidor: puedes configurar qué estarías dispuesto a compartir y exportar una instantánea saneada.</p>
+                    <form id="form-privacidad" novalidate>
+                        <div class="campo campo-check">
+                            <label class="checklinea"><input id="privacidad-perfil-publico" type="checkbox"><span>Perfil público</span></label>
+                        </div>
+                        <div class="campo campo-check">
+                            <label class="checklinea"><input id="privacidad-compartir-entrenos" type="checkbox"><span>Compartir entrenamientos y récords</span></label>
+                        </div>
+                        <div class="campo campo-check">
+                            <label class="checklinea"><input id="privacidad-compartir-fotos" type="checkbox"><span>Compartir foto de perfil</span></label>
+                        </div>
+                        <div class="campo campo-check">
+                            <label class="checklinea"><input id="privacidad-permitir-seguidores" type="checkbox"><span>Permitir seguidores</span></label>
+                        </div>
+                        <button class="boton boton-primario boton-ancho" type="submit">Guardar privacidad</button>
+                    </form>
+                    <div id="resumen-privacidad" class="resumen-privacidad"></div>
+                    <button id="btn-exportar-social" class="boton boton-secundario boton-ancho" type="button">Exportar instantánea social (JSON)</button>
+                    <p class="ayuda-campo ayuda-bloque">Nunca se comparten peso corporal, medidas, fotos de progreso, borrador, ejercicios propios ni claves.</p>
+                </section>
+
+                <section class="tarjeta" id="seccion-perfil-copia" aria-labelledby="titulo-copia-seguridad">
                     <div class="cabecera-tarjeta">
                         <h2 id="titulo-copia-seguridad">Copia de seguridad</h2>
                     </div>
@@ -231,10 +595,10 @@
                         <button id="btn-importar-copia" class="boton boton-secundario" type="button">Importar copia</button>
                     </div>
                     <input id="archivo-copia" type="file" accept="application/json,.json" hidden>
-                    <p class="nota-copia">Al importar se reemplazarán todos los datos actuales. El archivo incluye entrenos, ajustes, ejercicios propios, borrador e historial de peso.</p>
+                    <p class="nota-copia">Al importar se reemplazarán todos los datos actuales. La copia incluye perfil, rutinas, entrenos, ajustes, ejercicios propios, borrador, historial de peso, medidas, fotos y configuración del asistente (máximo 8 MB).</p>
                 </section>
 
-                <section class="tarjeta" aria-labelledby="titulo-aplicacion">
+                <section class="tarjeta" id="seccion-perfil-aplicacion" aria-labelledby="titulo-aplicacion">
                     <div class="cabecera-tarjeta">
                         <h2 id="titulo-aplicacion">Aplicación</h2>
                     </div>
@@ -242,21 +606,45 @@
                     <button id="btn-instalar-pwa" class="boton boton-secundario boton-ancho" type="button" hidden>Instalar IronPulse</button>
                 </section>
             </section>
+
+            <!-- ============================= SECUNDARIAS ============================= -->
+            <section id="panel-historial" class="panel panel-secundario" role="tabpanel" aria-labelledby="titulo-panel-historial" tabindex="0" hidden>
+                <button class="boton boton-texto boton-volver" type="button" data-accion="volver-inicio">← Volver a Inicio</button>
+                <div class="cabecera-pantalla">
+                    <p class="etiqueta-superior">Tus sesiones</p>
+                    <h1 id="titulo-panel-historial">Historial</h1>
+                    <p id="resumen-historial">Todavía no hay entrenamientos.</p>
+                </div>
+                <div id="lista-historial" class="lista-historial"></div>
+            </section>
+
+            <section id="panel-progreso" class="panel panel-secundario" role="tabpanel" aria-labelledby="titulo-panel-progreso" tabindex="0" hidden>
+                <button class="boton boton-texto boton-volver" type="button" data-accion="volver-inicio">← Volver a Inicio</button>
+                <div class="cabecera-pantalla">
+                    <p class="etiqueta-superior">Evolución</p>
+                    <h1 id="titulo-panel-progreso">Progreso</h1>
+                    <p>Consulta cómo cambian tu fuerza y tu peso corporal.</p>
+                </div>
+                <div id="contenido-progreso" class="contenido-progreso"></div>
+            </section>
+
+            <section id="panel-estadisticas" class="panel panel-secundario" role="tabpanel" aria-labelledby="titulo-panel-estadisticas" tabindex="0" hidden>
+                <button class="boton boton-texto boton-volver" type="button" data-accion="volver-inicio">← Volver a Inicio</button>
+                <div class="cabecera-pantalla">
+                    <p class="etiqueta-superior">Análisis</p>
+                    <h1 id="titulo-panel-estadisticas">Estadísticas</h1>
+                    <p>Datos generales, por ejercicio, musculares y de tu evolución corporal.</p>
+                </div>
+                <div id="contenido-estadisticas" class="contenido-estadisticas"></div>
+            </section>
         </main>
 
         <nav class="navegacion-inferior" role="tablist" aria-label="Navegación principal">
-            <button id="tab-entrenar" class="pestana activa" type="button" role="tab" aria-selected="true" aria-controls="panel-entrenar" data-panel="entrenar">
+            <button id="tab-inicio" class="pestana activa" type="button" role="tab" aria-selected="true" aria-controls="panel-inicio" data-panel="inicio">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M6.5 7v10M17.5 7v10M3 10v4M21 10v4M6.5 12h11"/>
+                    <path d="M4 11 12 4l8 7M6 10v10h12V10M10 20v-6h4v6"></path>
                 </svg>
-                <span>Entrenar</span>
-            </button>
-            <button id="tab-historial" class="pestana" type="button" role="tab" aria-selected="false" aria-controls="panel-historial" data-panel="historial" tabindex="-1">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <circle cx="12" cy="12" r="8"></circle>
-                    <path d="M12 7.5V12l3 2"></path>
-                </svg>
-                <span>Historial</span>
+                <span>Inicio</span>
             </button>
             <button id="tab-rangos" class="pestana" type="button" role="tab" aria-selected="false" aria-controls="panel-rangos" data-panel="rangos" tabindex="-1">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -265,20 +653,42 @@
                 </svg>
                 <span>Rangos</span>
             </button>
-            <button id="tab-progreso" class="pestana" type="button" role="tab" aria-selected="false" aria-controls="panel-progreso" data-panel="progreso" tabindex="-1">
+            <button id="tab-entrenar" class="pestana" type="button" role="tab" aria-selected="false" aria-controls="panel-entrenar" data-panel="entrenar" tabindex="-1">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M4 19V5M4 19h16M7 15l4-5 3 3 5-7"></path>
+                    <path d="M6.5 7v10M17.5 7v10M3 10v4M21 10v4M6.5 12h11"/>
                 </svg>
-                <span>Progreso</span>
+                <span>Entrenar</span>
             </button>
-            <button id="tab-ajustes" class="pestana" type="button" role="tab" aria-selected="false" aria-controls="panel-ajustes" data-panel="ajustes" tabindex="-1">
+            <button id="tab-biblioteca" class="pestana" type="button" role="tab" aria-selected="false" aria-controls="panel-biblioteca" data-panel="biblioteca" tabindex="-1">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"></path>
+                    <path d="M5 4h5v16H5zM13 4h6v16h-6M8 8h0M16 8h0M16 12h0M8 12h0M8 16h0"></path>
                 </svg>
-                <span>Ajustes</span>
+                <span>Biblioteca</span>
+            </button>
+            <button id="tab-perfil" class="pestana" type="button" role="tab" aria-selected="false" aria-controls="panel-perfil" data-panel="perfil" tabindex="-1">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="8" r="4"></circle>
+                    <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
+                </svg>
+                <span>Perfil</span>
             </button>
         </nav>
+
+        <aside id="temporizador-descanso" class="temporizador-descanso" aria-label="Temporizador de descanso" hidden>
+            <div class="temporizador-fila">
+                <div class="temporizador-info">
+                    <span id="temporizador-etiqueta" class="temporizador-etiqueta">Descanso</span>
+                    <strong id="temporizador-tiempo" class="temporizador-tiempo">0:00</strong>
+                </div>
+                <div class="temporizador-acciones">
+                    <button id="btn-descanso-pausar" class="boton boton-secundario boton-pequeno" type="button">Pausar</button>
+                    <button id="btn-descanso-mas" class="boton boton-secundario boton-pequeno" type="button" aria-label="Añadir 15 segundos">+15 s</button>
+                    <button id="btn-descanso-reiniciar" class="boton boton-secundario boton-pequeno" type="button">Reiniciar</button>
+                    <button id="btn-descanso-terminar" class="boton boton-texto boton-pequeno" type="button">Terminar</button>
+                </div>
+            </div>
+            <div class="temporizador-pista" aria-hidden="true"><span id="temporizador-progreso"></span></div>
+        </aside>
     </div>
 
     <dialog id="dialogo-ejercicio" class="hoja" aria-labelledby="titulo-selector-ejercicio">
@@ -306,6 +716,54 @@
                 <span class="texto-secundario">Todos los botones añaden un ejercicio</span>
             </div>
             <div id="lista-selector-ejercicios" class="lista-selector-ejercicios"></div>
+        </div>
+    </dialog>
+
+    <dialog id="dialogo-detalle-ejercicio" class="hoja" aria-labelledby="titulo-detalle-ejercicio">
+        <div class="hoja-contenido">
+            <header class="hoja-cabecera">
+                <div>
+                    <p class="etiqueta-superior">Ficha de ejercicio</p>
+                    <h2 id="titulo-detalle-ejercicio">Detalle</h2>
+                </div>
+                <button id="btn-cerrar-detalle-ejercicio" class="boton-icono" type="button" aria-label="Cerrar detalle del ejercicio">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+                </button>
+            </header>
+            <div id="detalle-ejercicio-contenido" class="hoja-cuerpo"></div>
+        </div>
+    </dialog>
+
+    <dialog id="dialogo-rutina" class="hoja hoja-ancha" aria-labelledby="titulo-editor-rutina">
+        <div class="hoja-contenido">
+            <header class="hoja-cabecera">
+                <div>
+                    <p class="etiqueta-superior">Rutinas</p>
+                    <h2 id="titulo-editor-rutina">Editar rutina</h2>
+                </div>
+                <button id="btn-cerrar-editor-rutina" class="boton-icono" type="button" aria-label="Cerrar editor de rutina">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+                </button>
+            </header>
+            <div id="contenido-editor-rutina" class="hoja-cuerpo"></div>
+        </div>
+    </dialog>
+
+    <dialog id="dialogo-plantillas" class="hoja" aria-labelledby="titulo-plantillas">
+        <div class="hoja-contenido">
+            <header class="hoja-cabecera">
+                <div>
+                    <p class="etiqueta-superior">Rutinas</p>
+                    <h2 id="titulo-plantillas">Plantillas</h2>
+                </div>
+                <button id="btn-cerrar-plantillas" class="boton-icono" type="button" aria-label="Cerrar plantillas">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+                </button>
+            </header>
+            <div class="hoja-cuerpo">
+                <p class="texto-secundario">Elige una plantilla para crear una rutina editable con días, ejercicios, series y descansos.</p>
+                <div id="lista-plantillas" class="lista-plantillas"></div>
+            </div>
         </div>
     </dialog>
 

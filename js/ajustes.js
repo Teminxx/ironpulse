@@ -131,7 +131,9 @@ function manejarEnvioAjustes(evento) {
     }
 
     const datos = cargarDatos();
+    // Se conserva la configuración de progresión y cualquier otro campo de ajustes.
     datos.ajustes = {
+        ...datos.ajustes,
         sexo: validacion.sexo,
         pesoCorporal: validacion.pesoCorporal,
         objetivoSemanal: validacion.objetivoSemanal

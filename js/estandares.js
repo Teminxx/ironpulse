@@ -1,24 +1,34 @@
 // Estándares de fuerza y rangos de IronPulse.
-// Los umbrales son valores de partida aproximados y editables. Representan el
-// 1RM estimado dividido entre el peso corporal actual.
-// Cada ejercicio define seis anclas: Hierro I, Bronce I, Plata I, Oro I,
-// Platino I y Ascendente I. A partir de ellas se reparten los tres subrangos de
-// cada familia. Radiante queda un 25 % por encima de Ascendente I, por lo que es
-// un rango muy difícil de alcanzar.
+//
+// IMPORTANTE: los umbrales son valores internos de referencia, configurables y
+// documentados. NO son percentiles reales de una comunidad de usuarios ni
+// equivalen a clasificaciones estadísticas externas. Sirven como sistema de
+// gamificación propio basado en el 1RM estimado dividido entre el peso corporal.
+//
+// Cada ejercicio define seis anclas históricas:
+// [Hierro I, Bronce I, Plata I, Oro I, Platino I (hoy Esmeralda I),
+//  Ascendente I (hoy Campeón I)].
+// A partir de ellas se derivan de forma determinista las familias actuales:
+// Hierro, Bronce, Plata, Oro, Rubí, Esmeralda, Diamante, Campeón (tres
+// subrangos cada una) y Simétrico (un único nivel superior).
 
 const FAMILIAS = Object.freeze([
     { nombre: "Hierro", clase: "rango-hierro" },
     { nombre: "Bronce", clase: "rango-bronce" },
     { nombre: "Plata", clase: "rango-plata" },
     { nombre: "Oro", clase: "rango-oro" },
-    { nombre: "Platino", clase: "rango-platino" },
-    { nombre: "Ascendente", clase: "rango-ascendente" },
-    { nombre: "Radiante", clase: "rango-radiante" }
+    { nombre: "Rubí", clase: "rango-rubi" },
+    { nombre: "Esmeralda", clase: "rango-esmeralda" },
+    { nombre: "Diamante", clase: "rango-diamante" },
+    { nombre: "Campeón", clase: "rango-campeon" },
+    { nombre: "Simétrico", clase: "rango-simetrico" }
 ]);
+
+export const NOMBRES_FAMILIAS = Object.freeze(FAMILIAS.map((familia) => familia.nombre));
 
 export const RANGOS = Object.freeze(
     FAMILIAS.flatMap((familia) => {
-        if (familia.nombre === "Radiante") {
+        if (familia.nombre === "Simétrico") {
             return [{ nombre: familia.nombre, clase: familia.clase, familia: familia.nombre }];
         }
 
@@ -31,16 +41,17 @@ export const RANGOS = Object.freeze(
 );
 
 export const MULTIPLICADOR_FEMENINO = 0.65;
-export const FACTOR_RADIANTE = 1.25;
+// El nivel Simétrico exige un 25 % más que el inicio de Campeón I.
+export const FACTOR_SIMETRICO = 1.25;
+// Alias de compatibilidad con versiones anteriores.
+export const FACTOR_RADIANTE = FACTOR_SIMETRICO;
 
 function anclas(valores) {
     return Object.freeze(valores);
 }
 
 // Hombres: ratio 1RM / peso corporal.
-// Anclas: [Hierro I, Bronce I, Plata I, Oro I, Platino I, Ascendente I].
-// Los cuatro movimientos base usan valores de referencia. El resto se deriva
-// por proporción y se redondea para que sea fácil ajustarlo a mano.
+// Anclas: [Hierro I, Bronce I, Plata I, Oro I, Esmeralda I, Campeón I].
 export const UMBRALES_HOMBRE = Object.freeze({
     // Pecho
     "aperturas-maquina": anclas([0, 0.25, 0.4, 0.55, 0.7, 0.85]),
@@ -93,7 +104,12 @@ export const UMBRALES_HOMBRE = Object.freeze({
     "curl-femoral-sentado": anclas([0, 0.3, 0.5, 0.7, 0.9, 1.1]),
     "hip-thrust": anclas([0, 0.9, 1.4, 1.9, 2.4, 2.9]),
     "sentadilla-hacka": anclas([0, 0.8, 1.35, 1.85, 2.35, 2.85]),
-    "gemelos-sentados": anclas([0, 0.5, 0.85, 1.2, 1.55, 1.9])
+    "gemelos-sentados": anclas([0, 0.5, 0.85, 1.2, 1.55, 1.9]),
+
+    // Core
+    "crunch-maquina": anclas([0, 0.25, 0.45, 0.65, 0.85, 1.05]),
+    "elevacion-piernas-polea": anclas([0, 0.25, 0.45, 0.65, 0.85, 1.05]),
+    "rueda-abdominal": anclas([0, 0.2, 0.35, 0.5, 0.65, 0.8])
 });
 
 function redondear(valor) {
@@ -108,6 +124,11 @@ function crearIntervalo(inicio, fin) {
     ];
 }
 
+function interpolar(a, b, fraccion) {
+    return redondear(a + (b - a) * fraccion);
+}
+
+// Expande las 6 anclas históricas a los 25 umbrales actuales.
 export function expandirUmbrales(anclasEjercicio) {
     if (!Array.isArray(anclasEjercicio) || anclasEjercicio.length !== 6) {
         return null;
@@ -126,18 +147,25 @@ export function expandirUmbrales(anclasEjercicio) {
         return null;
     }
 
-    const radiante = redondear(valores[5] * FACTOR_RADIANTE);
-    const umbrales = [
-        ...crearIntervalo(valores[0], valores[1]),
-        ...crearIntervalo(valores[1], valores[2]),
-        ...crearIntervalo(valores[2], valores[3]),
-        ...crearIntervalo(valores[3], valores[4]),
-        ...crearIntervalo(valores[4], valores[5]),
-        valores[5],
-        redondear(valores[5] + (radiante - valores[5]) / 3),
-        redondear(valores[5] + (2 * (radiante - valores[5])) / 3),
-        radiante
-    ];
+    const [hierro, bronce, plata, oro, esmeralda, campeon] = valores;
+    const rubi = interpolar(oro, esmeralda, 0.5);
+    const diamante = interpolar(esmeralda, campeon, 0.5);
+    const simetrico = redondear(campeon * FACTOR_SIMETRICO);
+
+    if (!(hierro < bronce && bronce < plata && plata < oro && oro < rubi
+        && rubi < esmeralda && esmeralda < diamante && diamante < campeon
+        && campeon < simetrico)) {
+        return null;
+    }
+
+    const bases = [hierro, bronce, plata, oro, rubi, esmeralda, diamante, campeon];
+
+    const umbrales = bases.flatMap((inicio, indice) => {
+        const fin = indice < bases.length - 1 ? bases[indice + 1] : simetrico;
+        return crearIntervalo(inicio, fin);
+    });
+
+    umbrales.push(simetrico);
 
     return umbrales.length === RANGOS.length ? umbrales : null;
 }
@@ -164,6 +192,7 @@ export function obtenerUmbrales(ejercicioId, sexo) {
     ));
 }
 
+// 1RM estimado con la fórmula solicitada: peso × (1 + 0,033 × repeticiones).
 export function calcular1RMEstimado(peso, reps) {
     const pesoNumero = Number(peso);
     const repsNumero = Number(reps);
@@ -176,7 +205,7 @@ export function calcular1RMEstimado(peso, reps) {
         return 0;
     }
 
-    return repsNumero === 1 ? pesoNumero : pesoNumero * (1 + repsNumero / 30);
+    return pesoNumero * (1 + 0.033 * repsNumero);
 }
 
 export function calcularRangoPorRatio(ratio, umbrales) {

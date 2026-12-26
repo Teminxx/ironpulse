@@ -1,7 +1,12 @@
 // Cálculo de rangos, mejores marcas, récords personales, XP y rachas.
 // La lógica de cálculo no toca el DOM: recibe entrenos y ajustes y devuelve datos.
 import { cargarDatos } from "./almacen.js";
-import { BIBLIOTECA_EJERCICIOS, GRUPOS } from "./ejercicios.js";
+import {
+    BIBLIOTECA_EJERCICIOS,
+    GRUPOS,
+    GRUPOS_MUSCULARES_RANGO,
+    MUSCULO_POR_GRUPO
+} from "./ejercicios.js";
 import {
     RANGOS,
     calcular1RMEstimado,
@@ -14,6 +19,21 @@ import { calcularRachas } from "./rachas.js";
 import { formatearNumero } from "./ui.js";
 
 const MAXIMO_EJERCICIOS_POR_GRUPO = 3;
+const CLAVE_INSTANTANEA_RANGOS = "ironpulse.rangos";
+const NS_SVG = "http://www.w3.org/2000/svg";
+
+// Colores por familia de rango para el mapa corporal (familias 0..8).
+const COLORES_FAMILIA = Object.freeze([
+    "#8d8d99",
+    "#c9803f",
+    "#b8c2cf",
+    "#f2c14e",
+    "#e8456b",
+    "#2fd08a",
+    "#5cc8ff",
+    "#b07cff",
+    "#f6e27a"
+]);
 
 let rangosInicializados = false;
 let navegar = () => {};
@@ -32,6 +52,10 @@ export function obtenerMejorSerie(series) {
     }
 
     return series.reduce((mejor, serie) => {
+        if (serie?.tipo === "calentamiento") {
+            return mejor;
+        }
+
         const peso = Number(serie?.peso);
         const reps = Number(serie?.reps);
 
@@ -202,15 +226,23 @@ export function calcularResumenRangos(entrenos, ajustes) {
             };
         });
 
-    const grupos = GRUPOS.map((nombre) => {
+    // Grupos musculares agregados (Brazos, Pecho, Espalda, Hombros, Piernas,
+    // Core). Cada uno combina sus grupos internos (Bíceps + Tríceps = Brazos).
+    const grupos = GRUPOS_MUSCULARES_RANGO.map((nombre) => {
+        const gruposInternos = GRUPOS.filter((grupo) => MUSCULO_POR_GRUPO[grupo] === nombre);
         const mejoresDelGrupo = ejercicios
-            .filter((ejercicio) => ejercicio.grupo === nombre && !ejercicio.sinDatos && ejercicio.rango)
+            .filter((ejercicio) => (
+                MUSCULO_POR_GRUPO[ejercicio.grupo] === nombre
+                && !ejercicio.sinDatos
+                && ejercicio.rango
+            ))
             .sort((a, b) => b.rango.puntuacion - a.rango.puntuacion)
             .slice(0, MAXIMO_EJERCICIOS_POR_GRUPO);
 
         if (mejoresDelGrupo.length === 0) {
             return {
                 nombre,
+                gruposInternos,
                 sinDatos: true,
                 cantidad: 0,
                 puntuacion: null,
@@ -226,6 +258,7 @@ export function calcularResumenRangos(entrenos, ajustes) {
 
         return {
             nombre,
+            gruposInternos,
             sinDatos: false,
             cantidad: mejoresDelGrupo.length,
             puntuacion,
@@ -253,7 +286,7 @@ export function calcularResumenRangos(entrenos, ajustes) {
             puntuacion: puntuacionGlobal,
             rango: puntuacionGlobal === null ? null : calcularRangoPorPuntuacion(puntuacionGlobal),
             gruposConDatos: gruposConDatos.length,
-            totalGrupos: GRUPOS.length
+            totalGrupos: GRUPOS_MUSCULARES_RANGO.length
         },
         totalRecords,
         progresoUsuario,
@@ -279,8 +312,8 @@ export function inicializarRangos({ irAPestana = () => {} } = {}) {
             return;
         }
 
-        if (boton.dataset.accion === "ir-ajustes") {
-            navegar("ajustes");
+        if (boton.dataset.accion === "ir-ajustes" || boton.dataset.accion === "ir-perfil") {
+            navegar("perfil");
         } else if (boton.dataset.accion === "ir-entrenar") {
             navegar("entrenar");
         }
@@ -309,6 +342,7 @@ export function renderizarRangos() {
     }
 
     contenido.appendChild(crearTarjetaGlobal(resumen));
+    contenido.appendChild(crearSeccionMapaCorporal(resumen));
 
     const seccionGrupos = document.createElement("section");
     seccionGrupos.className = "seccion-rangos";
@@ -429,8 +463,8 @@ function crearAvisoPerfil(datosFaltantes) {
     const boton = document.createElement("button");
     boton.type = "button";
     boton.className = "boton boton-primario boton-ancho";
-    boton.dataset.accion = "ir-ajustes";
-    boton.textContent = "Ir a Ajustes";
+    boton.dataset.accion = "ir-perfil";
+    boton.textContent = "Ir a Perfil";
 
     texto.append(titulo, descripcion, boton);
     tarjeta.append(icono, texto);
@@ -546,7 +580,10 @@ function crearTarjetaGrupo(grupo) {
     if (!grupo.sinDatos) {
         const detalle = document.createElement("p");
         detalle.className = "detalle-rango-grupo";
-        detalle.textContent = "Basado en tus mejores ejercicios del grupo.";
+        const internos = Array.isArray(grupo.gruposInternos) && grupo.gruposInternos.length > 0
+            ? ` (${grupo.gruposInternos.join(" + ")})`
+            : "";
+        detalle.textContent = `Media de tus ${grupo.cantidad} ${grupo.cantidad === 1 ? "mejor ejercicio" : "mejores ejercicios"}${internos}.`;
 
         const siguiente = document.createElement("p");
         siguiente.className = "siguiente-rango";
@@ -685,4 +722,319 @@ function crearBarraProgreso(progreso, etiqueta) {
 
     barra.appendChild(relleno);
     return barra;
+}
+
+// ---------------------------------------------------------------------------
+// Avisos de subida de rango
+// ---------------------------------------------------------------------------
+
+function crearInstantaneaRangos(resumen) {
+    if (!resumen || resumen.datosFaltantes.length > 0) {
+        return null;
+    }
+
+    const grupos = {};
+    resumen.grupos.forEach((grupo) => {
+        if (grupo.rango) {
+            grupos[grupo.nombre] = {
+                indice: grupo.rango.indice,
+                nombre: grupo.rango.rango.nombre,
+                familia: grupo.rango.rango.familia
+            };
+        }
+    });
+
+    return {
+        version: 1,
+        global: resumen.global?.rango
+            ? {
+                indice: resumen.global.rango.indice,
+                nombre: resumen.global.rango.rango.nombre,
+                familia: resumen.global.rango.rango.familia
+            }
+            : null,
+        grupos
+    };
+}
+
+function leerInstantaneaRangos() {
+    try {
+        const texto = localStorage.getItem(CLAVE_INSTANTANEA_RANGOS);
+        if (!texto) {
+            return null;
+        }
+        const valor = JSON.parse(texto);
+        return valor && valor.version === 1 ? valor : null;
+    } catch (error) {
+        console.warn("No se pudo leer la instantánea de rangos.", error);
+        return null;
+    }
+}
+
+function guardarInstantaneaRangos(instantanea) {
+    try {
+        if (instantanea) {
+            localStorage.setItem(CLAVE_INSTANTANEA_RANGOS, JSON.stringify(instantanea));
+        } else {
+            localStorage.removeItem(CLAVE_INSTANTANEA_RANGOS);
+        }
+    } catch (error) {
+        console.warn("No se pudo guardar la instantánea de rangos.", error);
+    }
+}
+
+// Compara dos instantáneas y devuelve las subidas de índice (global y por
+// músculo). Es una función pura para poder probarla sin navegador.
+export function compararInstantaneasRangos(anterior, nueva) {
+    if (!anterior || !nueva || anterior.version !== 1 || nueva.version !== 1) {
+        return [];
+    }
+
+    const subidas = [];
+
+    if (anterior.global && nueva.global && nueva.global.indice > anterior.global.indice) {
+        subidas.push({
+            tipo: "global",
+            nombre: "Rango global",
+            anterior: anterior.global,
+            nuevo: nueva.global
+        });
+    }
+
+    GRUPOS_MUSCULARES_RANGO.forEach((musculo) => {
+        const antes = anterior.grupos?.[musculo] ?? null;
+        const despues = nueva.grupos?.[musculo] ?? null;
+        if (antes && despues && despues.indice > antes.indice) {
+            subidas.push({
+                tipo: "muscular",
+                nombre: musculo,
+                anterior: antes,
+                nuevo: despues
+            });
+        }
+    });
+
+    return subidas;
+}
+
+// Se llama después de guardar un entrenamiento. Actualiza la instantánea y
+// devuelve las subidas de rango producidas. La primera vez solo guarda la
+// referencia, sin avisos.
+export function comprobarSubidasRango(datos = cargarDatos()) {
+    const resumen = calcularResumenRangos(datos.entrenos, datos.ajustes);
+    if (resumen.datosFaltantes.length > 0) {
+        return [];
+    }
+
+    const nueva = crearInstantaneaRangos(resumen);
+    const anterior = leerInstantaneaRangos();
+    guardarInstantaneaRangos(nueva);
+
+    if (!anterior) {
+        return [];
+    }
+
+    return compararInstantaneasRangos(anterior, nueva);
+}
+
+export function reiniciarInstantaneaRangos() {
+    guardarInstantaneaRangos(null);
+}
+
+// ---------------------------------------------------------------------------
+// Mapa corporal coloreado por rango muscular
+// ---------------------------------------------------------------------------
+
+function colorDeGrupo(grupo) {
+    if (!grupo || !grupo.rango) {
+        return "#2a2a36";
+    }
+
+    const familia = Math.floor(grupo.rango.indice / 3);
+    return COLORES_FAMILIA[Math.min(COLORES_FAMILIA.length - 1, familia)] ?? COLORES_FAMILIA[0];
+}
+
+function crearZonaMapa(etiqueta, musculo, grupo, geometria) {
+    const color = colorDeGrupo(grupo);
+    const nombreRango = grupo?.rango?.rango?.nombre ?? "Sin datos";
+
+    const zona = document.createElementNS(NS_SVG, "g");
+    zona.setAttribute("class", "zona-mapa");
+    if (musculo) {
+        zona.setAttribute("data-musculo", musculo);
+    }
+
+    const titulo = document.createElementNS(NS_SVG, "title");
+    titulo.textContent = `${etiqueta}: ${nombreRango}`;
+    zona.appendChild(titulo);
+
+    const forma = document.createElementNS(NS_SVG, geometria.forma);
+    Object.entries(geometria.atributos).forEach(([clave, valor]) => {
+        forma.setAttribute(clave, String(valor));
+    });
+    forma.setAttribute("fill", color);
+    forma.setAttribute("class", "mapa-forma");
+    zona.appendChild(forma);
+
+    if (geometria.texto) {
+        const texto = document.createElementNS(NS_SVG, "text");
+        texto.setAttribute("x", String(geometria.texto.x));
+        texto.setAttribute("y", String(geometria.texto.y));
+        texto.setAttribute("text-anchor", "middle");
+        texto.setAttribute("class", "mapa-etiqueta");
+        texto.textContent = etiqueta;
+        zona.appendChild(texto);
+    }
+
+    return zona;
+}
+
+function crearSiluetaMapa(vista, porMusculo) {
+    const svg = document.createElementNS(NS_SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 200 330");
+    svg.setAttribute("class", "mapa-cuerpo-svg");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", vista === "frontal"
+        ? "Mapa corporal frontal coloreado según el rango de pecho, hombros, brazos, core y piernas"
+        : "Mapa corporal posterior coloreado según el rango de espalda, hombros, brazos y piernas");
+
+    const base = (atributos) => {
+        const el = document.createElementNS(NS_SVG, atributos.forma);
+        Object.entries(atributos.atributos ?? atributos).forEach(([clave, valor]) => {
+            if (clave === "forma") return;
+            el.setAttribute(clave, String(valor));
+        });
+        return el;
+    };
+
+    // Cabeza y cuello (neutros, no puntúan).
+    svg.appendChild(base({ forma: "circle", cx: 100, cy: 26, r: 16, class: "mapa-neutro" }));
+    svg.appendChild(base({ forma: "rect", x: 92, y: 40, width: 16, height: 14, rx: 5, class: "mapa-neutro" }));
+
+    const tiene = (musculo) => porMusculo.has(musculo);
+
+    if (vista === "frontal") {
+        if (tiene("Hombros")) {
+            svg.appendChild(crearZonaMapa("Hombros", "Hombros", porMusculo.get("Hombros"), {
+                forma: "rect", atributos: { x: 50, y: 58, width: 24, height: 22, rx: 9 }
+            }));
+            svg.appendChild(crearZonaMapa("Hombros", "Hombros", porMusculo.get("Hombros"), {
+                forma: "rect", atributos: { x: 126, y: 58, width: 24, height: 22, rx: 9 }
+            }));
+        }
+        if (tiene("Pecho")) {
+            svg.appendChild(crearZonaMapa("Pecho", "Pecho", porMusculo.get("Pecho"), {
+                forma: "rect", atributos: { x: 74, y: 62, width: 52, height: 48, rx: 12 },
+                texto: { x: 100, y: 91 }
+            }));
+        }
+        if (tiene("Brazos")) {
+            [56, 144].forEach((x) => {
+                const zona = crearZonaMapa("Brazos", "Brazos", porMusculo.get("Brazos"), {
+                    forma: "rect", atributos: { x, y: 86, width: 18, height: 82, rx: 9 }
+                });
+                svg.appendChild(zona);
+            });
+        }
+        if (tiene("Core")) {
+            svg.appendChild(crearZonaMapa("Core", "Core", porMusculo.get("Core"), {
+                forma: "rect", atributos: { x: 80, y: 116, width: 40, height: 62, rx: 10 },
+                texto: { x: 100, y: 151 }
+            }));
+        }
+        if (tiene("Piernas")) {
+            [82, 102].forEach((x) => {
+                svg.appendChild(crearZonaMapa("Piernas", "Piernas", porMusculo.get("Piernas"), {
+                    forma: "rect", atributos: { x, y: 186, width: 17, height: 108, rx: 8 }
+                }));
+            });
+        }
+    } else {
+        if (tiene("Hombros")) {
+            svg.appendChild(crearZonaMapa("Hombros", "Hombros", porMusculo.get("Hombros"), {
+                forma: "rect", atributos: { x: 52, y: 58, width: 22, height: 22, rx: 9 }
+            }));
+            svg.appendChild(crearZonaMapa("Hombros", "Hombros", porMusculo.get("Hombros"), {
+                forma: "rect", atributos: { x: 126, y: 58, width: 22, height: 22, rx: 9 }
+            }));
+        }
+        if (tiene("Espalda")) {
+            const espalda = crearZonaMapa("Espalda", "Espalda", porMusculo.get("Espalda"), {
+                forma: "rect", atributos: { x: 72, y: 62, width: 56, height: 92, rx: 14 },
+                texto: { x: 100, y: 113 }
+            });
+            svg.appendChild(espalda);
+        }
+        if (tiene("Brazos")) {
+            [56, 144].forEach((x) => {
+                svg.appendChild(crearZonaMapa("Brazos", "Brazos", porMusculo.get("Brazos"), {
+                    forma: "rect", atributos: { x, y: 86, width: 18, height: 82, rx: 9 }
+                }));
+            });
+        }
+        if (tiene("Core")) {
+            svg.appendChild(crearZonaMapa("Core", "Core", porMusculo.get("Core"), {
+                forma: "rect", atributos: { x: 82, y: 158, width: 36, height: 20, rx: 8 }
+            }));
+        }
+        if (tiene("Piernas")) {
+            [82, 102].forEach((x) => {
+                svg.appendChild(crearZonaMapa("Piernas", "Piernas", porMusculo.get("Piernas"), {
+                    forma: "rect", atributos: { x, y: 186, width: 17, height: 108, rx: 8 }
+                }));
+            });
+        }
+    }
+
+    return svg;
+}
+
+function crearSeccionMapaCorporal(resumen) {
+    const seccion = document.createElement("section");
+    seccion.className = "tarjeta seccion-mapa-corporal";
+    seccion.setAttribute("aria-labelledby", "titulo-mapa-corporal");
+
+    const titulo = document.createElement("h2");
+    titulo.id = "titulo-mapa-corporal";
+    titulo.textContent = "Mapa muscular";
+
+    const descripcion = document.createElement("p");
+    descripcion.className = "texto-secundario";
+    descripcion.textContent = "Cada zona se colorea con el rango de ese grupo muscular. Los colores son orientativos y usan los umbrales internos de la app.";
+
+    const porMusculo = new Map(resumen.grupos.map((grupo) => [grupo.nombre, grupo]));
+    const mapas = document.createElement("div");
+    mapas.className = "mapa-cuerpo";
+
+    [["frontal", "Vista frontal"], ["posterior", "Vista posterior"]].forEach(([vista, etiqueta]) => {
+        const figura = document.createElement("figure");
+        figura.className = "mapa-cuerpo-figura";
+
+        const svg = crearSiluetaMapa(vista, porMusculo);
+        const caption = document.createElement("figcaption");
+        caption.textContent = etiqueta;
+
+        figura.append(svg, caption);
+        mapas.appendChild(figura);
+    });
+
+    const leyenda = document.createElement("ul");
+    leyenda.className = "leyenda-mapa";
+    leyenda.setAttribute("aria-label", "Rango por grupo muscular");
+    resumen.grupos.forEach((grupo) => {
+        const item = document.createElement("li");
+
+        const punto = document.createElement("span");
+        punto.className = "leyenda-punto";
+        punto.style.background = colorDeGrupo(grupo);
+
+        const texto = document.createElement("span");
+        texto.textContent = `${grupo.nombre}: ${grupo.rango?.rango?.nombre ?? "Sin datos"}`;
+
+        item.append(punto, texto);
+        leyenda.appendChild(item);
+    });
+
+    seccion.append(titulo, descripcion, mapas, leyenda);
+    return seccion;
 }

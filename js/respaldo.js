@@ -6,10 +6,12 @@ import {
     normalizarDatosImportados
 } from "./almacen.js";
 import { hoyLocal } from "./fechas.js";
+import { reiniciarInstantaneaRangos } from "./rangos.js";
 import { confirmarAccion, mostrarAviso } from "./ui.js";
 
 const FORMATO_COPIA = "ironpulse-copia";
-const TAMANO_MAXIMO = 5 * 1024 * 1024;
+// Se admiten hasta 8 MB para copias con fotos de progreso (data URLs).
+const TAMANO_MAXIMO = 8 * 1024 * 1024;
 let respaldoInicializado = false;
 
 function unirLista(partes) {
@@ -28,14 +30,22 @@ function describirDatos(datos) {
     const entrenos = datos.entrenos.length;
     const ejercicios = datos.ejerciciosPropios.length;
     const pesos = datos.historialPesoCorporal.length;
+    const rutinas = datos.rutinas.length;
+    const medidas = datos.medidasCorporales.length;
+    const fotos = datos.fotosProgreso.length;
 
     return unirLista([
         `${entrenos} ${entrenos === 1 ? "entrenamiento" : "entrenamientos"}`,
+        `${rutinas} ${rutinas === 1 ? "rutina" : "rutinas"}`,
         `${ejercicios} ${ejercicios === 1 ? "ejercicio propio" : "ejercicios propios"}`,
-        `${pesos} ${pesos === 1 ? "registro de peso" : "registros de peso"}`
+        `${pesos} ${pesos === 1 ? "registro de peso" : "registros de peso"}`,
+        `${medidas} ${medidas === 1 ? "medida corporal" : "medidas corporales"}`,
+        `${fotos} ${fotos === 1 ? "foto de progreso" : "fotos de progreso"}`
     ]);
 }
 
+// Copia íntegra y versionada. Incluye todos los campos del modelo v2 para que
+// una restauración no pierda perfil, rutinas, medidas, fotos ni asistente.
 export function crearCopiaSeguridad(datos = cargarDatos()) {
     return {
         formato: FORMATO_COPIA,
@@ -43,11 +53,17 @@ export function crearCopiaSeguridad(datos = cargarDatos()) {
         exportadoEl: hoyLocal(),
         datos: {
             version: VERSION_DATOS,
+            perfil: datos.perfil,
             entrenos: datos.entrenos,
             ajustes: datos.ajustes,
             ejerciciosPropios: datos.ejerciciosPropios,
             borrador: datos.borrador,
-            historialPesoCorporal: datos.historialPesoCorporal
+            historialPesoCorporal: datos.historialPesoCorporal,
+            medidasCorporales: datos.medidasCorporales,
+            fotosProgreso: datos.fotosProgreso,
+            rutinas: datos.rutinas,
+            rutinaActivaId: datos.rutinaActivaId,
+            asistente: datos.asistente
         }
     };
 }
@@ -125,7 +141,7 @@ export async function importarArchivoCopia(archivo) {
     }
 
     if (archivo.size > TAMANO_MAXIMO) {
-        mostrarAviso("El archivo es demasiado grande. El máximo es 5 MB.", "error", 6000);
+        mostrarAviso("El archivo es demasiado grande. El máximo es 8 MB.", "error", 6000);
         return;
     }
 
@@ -170,6 +186,10 @@ export async function importarArchivoCopia(archivo) {
         mostrarAviso("No se pudo guardar la copia. Revisa el espacio disponible del dispositivo.", "error", 6000);
         return;
     }
+
+    // La instantánea de rangos pertenece al historial anterior: se reinicia para
+    // que la próxima sesión guardada vuelva a detectar subidas con los datos importados.
+    reiniciarInstantaneaRangos();
 
     mostrarAviso("Copia importada. La aplicación se actualizará.", "exito", 3000);
     window.setTimeout(() => window.location.reload(), 900);

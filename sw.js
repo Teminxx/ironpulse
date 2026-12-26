@@ -1,7 +1,7 @@
 // Service worker de IronPulse. Guarda la interfaz para que la app abra sin conexión.
 // La caché se rellena siempre desde la red (cache: "reload") para no heredar
 // versiones antiguas que GitHub Pages pueda tener todavía en su caché HTTP.
-const CACHE_ACTUAL = "ironpulse-cache-v8";
+const CACHE_ACTUAL = "ironpulse-cache-v10";
 
 const RECURSOS = [
     "./",
@@ -11,17 +11,28 @@ const RECURSOS = [
     "./js/ajustes.js",
     "./js/almacen.js",
     "./js/app.js",
+    "./js/asistente-motor.js",
+    "./js/asistente.js",
+    "./js/biblioteca.js",
     "./js/cabecera.js",
     "./js/ejercicios.js",
     "./js/entrenos.js",
+    "./js/estadisticas-ui.js",
+    "./js/estadisticas.js",
     "./js/estandares.js",
     "./js/fechas.js",
     "./js/graficas.js",
+    "./js/inicio.js",
+    "./js/perfil.js",
+    "./js/progresion.js",
     "./js/progreso.js",
     "./js/pwa.js",
     "./js/rachas.js",
     "./js/rangos.js",
     "./js/respaldo.js",
+    "./js/rutinas-ui.js",
+    "./js/rutinas.js",
+    "./js/social.js",
     "./js/ui.js",
     "./js/xp.js",
     "./icons/icon-192.png",
